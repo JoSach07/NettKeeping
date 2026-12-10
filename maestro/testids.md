@@ -148,6 +148,7 @@ Delete confirmation: `deleteAdjustment.cancel`, `deleteAdjustment.confirm`
 | `settings.exportDir` / `settings.exportData` / `settings.importData` | Data rows |
 | `settings.backup.password` / `.confirmPassword` / `.status` / `.cancel` / `.confirm` | Backup modal |
 | `settings.pin` / `settings.biometrics` | Security switches |
+| `settings.demoData` | Load demo data (Expo Go only, so never present in the builds these flows run against) |
 | `settings.pinForm.pin` / `.confirmPin` / `.currentPin` / `.status` / `.cancel` / `.save` | PIN modal |
 | `settings.recovery.code` / `.copy` / `.done` | Recovery code modal |
 

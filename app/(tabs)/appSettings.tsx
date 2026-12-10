@@ -22,6 +22,7 @@ import LoadingDots from '@/components/themed/LoadingDots';
 import Popup from '@/components/themed/Popup';
 import Text from '@/components/themed/Text';
 import { NumericField } from '@/components/themed/fields';
+import { isDemoSeedEnabled, seedDemoData } from '@/database/seeders/demoData';
 import { AppThemeSetting, getAppSettings } from '@/database/tables/appSettings';
 import {
   defaultPinHashAlgorithm,
@@ -131,6 +132,7 @@ export default function AppSettingsScreen() {
   const [exportDirectoryConfigured, setExportDirectoryConfigured] = useState(false);
   const [exportDirectoryName, setExportDirectoryName] = useState(defaultExportDirectoryName);
   const [popupMessage, setPopupMessage] = useState<PopupMessage | null>(null);
+  const [seedingDemoData, setSeedingDemoData] = useState(false);
   const infoIconScale = useMemo(() => new Animated.Value(1), []);
   const leftHandedModeMounted = useRef(false);
 
@@ -462,6 +464,25 @@ export default function AppSettingsScreen() {
       message: result.Message ?? 'Failed to update startup screen.',
       variant: 'danger',
     });
+  };
+
+  // Expo Go only (see isDemoSeedEnabled). seedDemoData refuses a non-empty
+  // database, so this cannot touch real data.
+  const handleLoadDemoData = async () => {
+    if (seedingDemoData) {
+      return;
+    }
+
+    setSeedingDemoData(true);
+    setPopupMessage(null);
+    const result = await seedDemoData();
+    setSeedingDemoData(false);
+
+    setPopupMessage(
+      result.Status === 'Success'
+        ? { title: 'Demo data loaded', message: result.Message ?? 'Demo data loaded.', variant: 'success' }
+        : { detail: result.Detail, message: result.Message ?? 'Failed to load the demo data.', variant: 'danger' }
+    );
   };
 
   const handleSavePin = async () => {
@@ -860,6 +881,18 @@ export default function AppSettingsScreen() {
             />
           ) : null}
         </View>
+
+        {isDemoSeedEnabled() ? (
+          <View style={styles.section}>
+            <SettingButton
+              icon="magic"
+              label="Load demo data"
+              testID="settings.demoData"
+              onPress={handleLoadDemoData}
+              value={seedingDemoData ? 'Loading…' : 'Expo Go only. Needs an empty database'}
+            />
+          </View>
+        ) : null}
 
       </ScrollView>
 
