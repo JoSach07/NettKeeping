@@ -2,7 +2,7 @@
   "expo": {
     "name": "NettKeeping",
     "slug": "nettkeeping",
-    "version": "0.1.0",
+    "version": "0.1.1",
     "orientation": "portrait",
     "icon": "./assets/images/nettkeeping-icon.png",
     "scheme": "nettkeeping",
@@ -11,6 +11,7 @@
       "supportsTablet": true
     },
     "android": {
+      "versionCode": 2,
       "package": "io.github.josach07.nettkeeping",
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/nettkeeping-icon.png",
