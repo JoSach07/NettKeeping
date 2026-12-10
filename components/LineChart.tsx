@@ -24,6 +24,18 @@ type LineChartProps = {
 const defaultHeight = 180;
 const chartPadding = 18;
 const axisLabelWidth = 62;
+// Point markers are 10px wide with a 2px border in the background colour.
+// Closer together than this, each marker's border bites into the previous one
+// and a dense range (6M of daily transactions) renders as a row of broken
+// crescents, so the markers are dropped and only the line is drawn.
+const pointSize = 10;
+const minPointGap = pointSize + 2;
+// Each segment is a separate rotated View, so at a bend two flat-ended
+// rectangles meet at an angle and leave a notch on the outside of the turn.
+// The point markers used to cover every joint; without them the line looked
+// jagged. Rounding the ends and extending each segment by half the thickness
+// at both ends makes neighbours overlap in a round join instead.
+const lineThickness = 3;
 
 // The one line chart, shared by the accounts, investments and home screens.
 // Points are collapsed to the latest one per calendar day before plotting
@@ -42,7 +54,7 @@ export default function LineChart({
   const rightPadding = labels === 'axis' ? axisLabelWidth : chartPadding;
   const domainStartTime = domainStart?.getTime();
   const domainEndTime = domainEnd?.getTime();
-  const { chartPoints, maxValue, minValue, segments } = useMemo(() => {
+  const { chartPoints, markerPoints, maxValue, minValue, segments } = useMemo(() => {
     const dailyPoints = collapseToLatestPerDay(points);
     const values = dailyPoints.map((point) => point.value);
     const rangeMinValue = values.length ? Math.min(...values) : 0;
@@ -71,21 +83,29 @@ export default function LineChart({
       const nextPoint = plotted[index + 1];
       const deltaX = nextPoint.x - point.x;
       const deltaY = nextPoint.y - point.y;
-      const length = Math.sqrt(deltaX * deltaX + deltaY * deltaY);
+      const length = Math.sqrt(deltaX * deltaX + deltaY * deltaY) + lineThickness;
 
       return {
         angle: `${Math.atan2(deltaY, deltaX)}rad`,
         id: `${point.id}-line`,
         left: (point.x + nextPoint.x) / 2 - length / 2,
         length,
-        top: (point.y + nextPoint.y) / 2,
+        top: (point.y + nextPoint.y) / 2 - lineThickness / 2,
       };
     });
+
+    // Horizontal gap only: points are one per day, so x alone decides whether
+    // neighbours collide often enough to matter.
+    const pointsOverlap = plotted.some((point, index) => (
+      index > 0 && point.x - plotted[index - 1].x < minPointGap
+    ));
 
     return {
       chartPoints: plotted,
       maxValue: rangeMaxValue,
       minValue: rangeMinValue,
+      // When crowded, keep just the latest point as a "now" marker.
+      markerPoints: pointsOverlap ? plotted.slice(-1) : plotted,
       segments: plottedSegments,
     };
   }, [domainEndTime, domainStartTime, height, points, rightPadding, width]);
@@ -137,7 +157,7 @@ export default function LineChart({
             ))
           : null}
         {width > 0
-          ? chartPoints.map((point) => (
+          ? markerPoints.map((point) => (
               <View
                 key={point.id}
                 style={[
@@ -145,8 +165,8 @@ export default function LineChart({
                   {
                     backgroundColor: colors.buttonPrimaryBackground,
                     borderColor: colors.background,
-                    left: point.x - 4,
-                    top: point.y - 4,
+                    left: point.x - pointSize / 2,
+                    top: point.y - pointSize / 2,
                   },
                 ]}
               />
@@ -191,29 +211,38 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   line: {
-    borderRadius: 1,
-    height: 3,
+    borderRadius: lineThickness / 2,
+    height: lineThickness,
     position: 'absolute',
   },
   point: {
-    borderRadius: 5,
+    borderRadius: pointSize / 2,
     borderWidth: 2,
-    height: 10,
+    height: pointSize,
     position: 'absolute',
-    width: 10,
+    width: pointSize,
   },
   rangeText: {
+    flexShrink: 1,
     fontSize: 13,
   },
+  // Value and min - max share a row while they fit; once they don't (large
+  // IDR amounts), the range wraps onto its own line instead of running off
+  // the card. flexShrink lets either text wrap inside itself as a last resort
+  // at large font scales.
   valueRow: {
     alignItems: 'baseline',
     borderBottomWidth: 1,
+    columnGap: 12,
     flexDirection: 'row',
+    flexWrap: 'wrap',
     justifyContent: 'space-between',
     marginBottom: 10,
     paddingBottom: 8,
+    rowGap: 2,
   },
   valueText: {
+    flexShrink: 1,
     fontSize: 18,
     fontWeight: '600',
   },

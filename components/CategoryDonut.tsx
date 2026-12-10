@@ -17,9 +17,28 @@ type CategoryDonutProps = {
 };
 
 const tickCount = 96;
-const chartSize = 190;
-const tickHeight = 20;
+const chartSize = 220;
+const tickHeight = 22;
 const tickWidth = 4;
+// Leaves a 6px gap inside the tick ring (inner diameter chartSize - 2 * tickHeight).
+const centerSize = 164;
+
+// The total must stay on one line: a wrap splits it mid-number
+// ("Rp. 12.106 / .000"). The font steps down as the digit count goes up, so a
+// short amount stays large and a billion rupiah still fits at a readable size.
+// Sized against "Rp." amounts in the 140px the centre leaves for text; every
+// other currency prefix is no wider. adjustsFontSizeToFit on the Text is only a
+// backstop for large system font scales.
+const getCenterTitleFontSize = (title: string): number => {
+  const digits = title.replace(/\D/g, '').length;
+  if (digits <= 6) return 22;
+  if (digits === 7) return 21;
+  if (digits === 8) return 20;
+  if (digits === 9) return 19;
+  if (digits === 10) return 17;
+  if (digits === 11) return 16;
+  return 15;
+};
 
 export default function CategoryDonut({ items, subtitle, title }: CategoryDonutProps) {
   const { colors } = useAppTheme();
@@ -65,7 +84,13 @@ export default function CategoryDonut({ items, subtitle, title }: CategoryDonutP
           />
         ))}
         <View style={[styles.center, { backgroundColor: colors.background, borderColor: colors.border }]}>
-          <Text style={styles.centerTitle}>{title}</Text>
+          <Text
+            adjustsFontSizeToFit
+            minimumFontScale={0.5}
+            numberOfLines={1}
+            style={[styles.centerTitle, { fontSize: getCenterTitleFontSize(title) }]}>
+            {title}
+          </Text>
           <Text style={[styles.centerSubtitle, { color: colors.textMuted }]}>{subtitle}</Text>
         </View>
       </View>
@@ -76,13 +101,13 @@ export default function CategoryDonut({ items, subtitle, title }: CategoryDonutP
 const styles = StyleSheet.create({
   center: {
     alignItems: 'center',
-    borderRadius: 62,
+    borderRadius: centerSize / 2,
     borderWidth: 1,
-    height: 124,
+    height: centerSize,
     justifyContent: 'center',
     paddingHorizontal: 12,
     position: 'absolute',
-    width: 124,
+    width: centerSize,
   },
   centerSubtitle: {
     fontSize: 13,
@@ -90,7 +115,6 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   centerTitle: {
-    fontSize: 19,
     fontWeight: '600',
     textAlign: 'center',
   },
